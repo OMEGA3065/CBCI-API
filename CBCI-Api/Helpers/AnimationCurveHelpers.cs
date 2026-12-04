@@ -67,10 +67,21 @@ public static class AnimationCurveHelpers
     /// <param name="frames">The frames to parse.</param>
     /// <returns>The curve.</returns>
     public static AnimationCurve GetLinearSegmentCurve(params IEnumerable<FrameDelta> frames)
+        => GetLinearSegmentCurve(null, frames);
+
+
+    /// <summary>
+    /// Parses an array of <see cref="FrameDelta"/> to an <see cref="AnimationCurve"/>
+    /// which is made of linear connections between all points of the animation. (never has curves, only straight lines)
+    /// </summary>
+    /// <param name="startingValue">Starting value. Pass null for looping animations (last=first frame so only last frame is considered).</param>
+    /// <param name="frames">The frames to parse.</param>
+    /// <returns>The curve.</returns>
+    public static AnimationCurve GetLinearSegmentCurve(float? startingValue, params IEnumerable<FrameDelta> frames)
     {
         var keyframes = ListPool<Keyframe>.Shared.Rent();
         var time = 0f;
-        keyframes.Add(new Keyframe(time, 0f));
+        keyframes.Add(new Keyframe(time, startingValue ?? 0f));
         try
         {
             foreach (var delta in frames)
@@ -78,15 +89,16 @@ public static class AnimationCurveHelpers
 
             var previousFrame = keyframes.First();
 
-            // set value of first frame to ensure loop correctness
-            previousFrame.value = keyframes.Last().value;
+            // set value of first frame to ensure loop correctness (only for non-looping animations)
+            if (!startingValue.HasValue)
+                previousFrame.value = keyframes.Last().value;
 
             for (var i = 0; i < keyframes.Count; i++)
             {
                 // get first frame instead of last to finish the stuff
                 var frame = i == keyframes.Count - 1
                     ? keyframes[0]
-                    : keyframes[i+1];
+                    : keyframes[i + 1];
 
                 var valueDelta = frame.value - previousFrame.value;
                 var timeDelta = frame.time - previousFrame.time;

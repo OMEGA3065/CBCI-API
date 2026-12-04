@@ -100,7 +100,7 @@ namespace CustomItemLib.API
             return typed;
         }
 
-        public bool TryDestroyInstance(ItemInstanceBase itemInstanceU, bool force = false)
+        public virtual bool TryDestroyInstance(ItemInstanceBase itemInstanceU, bool force = false)
         {
             if (itemInstanceU is not T itemInstance) return true;
             var results = ComponentAttributes.Select(c => c.OnDestroyingInstance(itemInstance));

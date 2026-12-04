@@ -7,6 +7,7 @@ internal class CanvasHandler<T> where T : ICanvasReference
     public bool Loaded { get; private set; }
     public T Reference { get; }
     public event Action OnConstructed;
+    public bool IsDirty => !Loaded && OnConstructed != null;
 
     public CanvasHandler(T reference, bool loaded = false)
     {
@@ -31,5 +32,16 @@ internal class CanvasHandler<T> where T : ICanvasReference
         }
 
         OnConstructed += action;
+    }
+
+    public void EffectWithOverride(Action action)
+    {
+        if (Loaded)
+        {
+            action();
+            return;
+        }
+
+        OnConstructed = action;
     }
 }

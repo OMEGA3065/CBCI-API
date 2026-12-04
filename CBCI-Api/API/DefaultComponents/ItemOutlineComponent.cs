@@ -101,7 +101,7 @@ public class ItemOutlineComponent<T> : ComponentBase<T>
         if (_outlineEffects.TryGetValue(pickup.Info.Serial, out var oldOutline))
             pickup.TryRemoveOutlineEffect(oldOutline);
 
-        Timing.CallDelayed(Timing.WaitForOneFrame, () =>
+        Timing.CallDelayed(0.1f, () =>
         {
             if (!itemInstance.Check(pickup)) return;
             List<OutlineModifier> effects = [];

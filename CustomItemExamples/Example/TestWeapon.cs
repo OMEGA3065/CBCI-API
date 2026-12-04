@@ -22,6 +22,8 @@ namespace CustomItemLib.Example
             AttachmentName.Flashlight,
             AttachmentName.RifleBody
         ];
+
+        public override float? FireRate => 2f;
     }
 
     public class TestWeaponInstance : ItemInstanceBase, IItemLight

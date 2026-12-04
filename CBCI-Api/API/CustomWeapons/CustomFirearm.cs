@@ -1,3 +1,4 @@
+using CustomItemLib.DisplayKit;
 using CustomItemLib.Helpers;
 using CustomItemLib.Patches;
 using InventorySystem.Items;
@@ -5,7 +6,9 @@ using InventorySystem.Items.Firearms.Attachments;
 using LabApi.Events.Arguments.PlayerEvents;
 using LabApi.Features.Wrappers;
 using MEC;
+using Mirror;
 using UnityEngine;
+using Utils.NonAllocLINQ;
 
 namespace CustomItemLib.API.CustomWeapons;
 
@@ -40,14 +43,18 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
     /// </summary>
     public virtual AttachmentName[] Attachments => null;
 
+    /// <summary>
+    /// Forces the firearm to have a lower fire-rate.
+    /// Number indicates cooldown between shots fired in seconds.
+    /// Use <see cref="null"/> for default unmodified fire rate.
+    /// </summary>
+    public virtual float? FireRate => null;
+
+    private readonly Dictionary<T, double> _lastShot = [];
+
     /// <inheritdoc/>
     protected override Item CreateItem(Player player, ushort itemSerial)
     {
-        if (MagazineSize.HasValue)
-        {
-
-        }
-
         var item = base.CreateItem(player, itemSerial);
         if (item is not FirearmItem firearm) return null;
 
@@ -78,6 +85,16 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
         return pickup;
     }
 
+    public override bool TryDestroyInstance(ItemInstanceBase itemInstanceU, bool force = false)
+    {
+        if (itemInstanceU is not T itemInstance) return true;
+        if (!base.TryDestroyInstance(itemInstanceU, force))
+            return false;
+
+        _lastShot.Remove(itemInstance);
+        return true;
+    }
+
     /// <inheritdoc/>
     public override void SubscribeEvents()
     {
@@ -85,6 +102,9 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
         LabApi.Events.Handlers.PlayerEvents.ReloadingWeapon += OnOwnerReloadingWeapon;
         LabApi.Events.Handlers.PlayerEvents.ReloadedWeapon += OnOwnerReloadedWeapon;
         LabApi.Events.Handlers.PlayerEvents.ChangingAttachments += OnOwnerChangingAttachments;
+        LabApi.Events.Handlers.PlayerEvents.ShootingWeapon += OnOwnerShootingWeapon;
+        LabApi.Events.Handlers.PlayerEvents.ShotWeapon += OnOwnerShotWeapon;
+        LabApi.Events.Handlers.PlayerEvents.ChangedItem += OnOwnerChangedItem;
     }
 
     /// <inheritdoc/>
@@ -94,6 +114,9 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
         LabApi.Events.Handlers.PlayerEvents.ReloadingWeapon -= OnOwnerReloadingWeapon;
         LabApi.Events.Handlers.PlayerEvents.ReloadedWeapon -= OnOwnerReloadedWeapon;
         LabApi.Events.Handlers.PlayerEvents.ChangingAttachments -= OnOwnerChangingAttachments;
+        LabApi.Events.Handlers.PlayerEvents.ShootingWeapon -= OnOwnerShootingWeapon;
+        LabApi.Events.Handlers.PlayerEvents.ShotWeapon -= OnOwnerShotWeapon;
+        LabApi.Events.Handlers.PlayerEvents.ChangedItem -= OnOwnerChangedItem;
     }
 
     private void OnOwnerChangingAttachments(PlayerChangingAttachmentsEventArgs ev)
@@ -133,5 +156,39 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
             ev.FirearmItem.StoredAmmo = firearmAmmo + ammoLeftToAdd;
             ev.Player.SetAmmo(ammoType, (ushort)(playerAmmo - ammoLeftToAdd));
         }
+    }
+
+    private void OnOwnerShootingWeapon(PlayerShootingWeaponEventArgs ev)
+    {
+        if (FireRate is null) return;
+        if (Instances.FirstOrDefault(i => i.Check(ev.FirearmItem)) is not T item)
+            return;
+
+        if (!_lastShot.TryGetValue(item, out var lastShot)) return;
+        if (NetworkTime.time >= lastShot + FireRate) return;
+
+        ev.IsAllowed = false;
+    }
+
+    private void OnOwnerShotWeapon(PlayerShotWeaponEventArgs ev)
+    {
+        if (FireRate is null) return;
+        if (Instances.FirstOrDefault(i => i.Check(ev.FirearmItem)) is not T item)
+            return;
+
+        var startTime = _lastShot[item] = NetworkTime.time;
+        CooldownIndicator.StartCooldown(ev.Player, ev.FirearmItem.Serial, startTime, FireRate.Value);
+    }
+
+    private void OnOwnerChangedItem(PlayerChangedItemEventArgs ev)
+    {
+        if (FireRate is null || ev.NewItem is null) return;
+        if (Instances.FirstOrDefault(i => i.Check(ev.NewItem)) is not T item)
+            return;
+
+        if (!_lastShot.TryGetValue(item, out var lastShot)) return;
+        if (NetworkTime.time >= lastShot + FireRate) return;
+
+        CooldownIndicator.StartCooldown(ev.Player, ev.NewItem.Serial, lastShot, FireRate.Value);
     }
 }

@@ -1,3 +1,5 @@
+using CustomItemLib.API.DefaultComponents;
+using CustomItemLib.DisplayKit;
 using CustomItemLib.Helpers;
 using HarmonyLib;
 using LabApi.Features;
@@ -31,6 +33,8 @@ namespace CustomItemLib
             _harmony.PatchAll();
 
             HintHelper.Load();
+            ItemSelectionDisplayComponent.Init();
+            CooldownIndicator.Init();
 
 #if IsRaCustomMenuBuild == false
             Compat.RaCustomMenuCompat.Init();

@@ -5,6 +5,7 @@ using LabApi.Events.Handlers;
 using LabApi.Features.Wrappers;
 using MEC;
 using UnityEngine;
+using Logger = LabApi.Features.Console.Logger;
 
 namespace CustomItemLib.API.DefaultComponents;
 
@@ -53,8 +54,11 @@ public class ItemSelectionDisplayComponent : ComponentBase<ItemInstanceBase>
         if (ev.NewItem is null) return;
         if (ev.NewItem.Serial != instance.Serial)
         {
-            if (!SavedReferences.TryGetValue(ev.Player, out var handler2) || !ReferenceEquals(handler2.Reference.LastOwner, this))
+            if (!SavedReferences.TryGetValue(ev.Player, out var handler2))
                 return;
+            var eq = handler2.Reference.LastOwner is not null && handler2.Reference.LastOwner.Equals(instance.Serial);
+            Logger.Warn($"{handler2.Reference.LastOwner} ({eq}) {instance.Serial}");
+            if (!eq) return;
             // no need for ::Effect() since Canvas is already hidden by default if not constructed yet.
             handler2.Reference.Canvas.Hide();
             return;
@@ -64,17 +68,17 @@ public class ItemSelectionDisplayComponent : ComponentBase<ItemInstanceBase>
             SavedReferences[ev.Player] = handler = new CanvasHandler<SelectedItemDisplay>(new SelectedItemDisplay(ev.Player));
 
         var reference = handler.Reference;
-        handler.Effect(() =>
+        handler.EffectWithOverride(() =>
         {
             reference.Item = instance.Parent.Name.ToUpper();
             reference.ItemColor = instance.Parent.NameColor;
             reference.Description = instance.Parent.Description;
-            reference.LastOwner = instance;
+            reference.LastOwner = instance.Serial;
             reference.Canvas.Show();
 
             Timing.CallDelayed(DisplayTimeSeconds, () =>
             {
-                if (!ReferenceEquals(reference.LastOwner, instance))
+                if (!reference.LastOwner.Equals(instance.Serial))
                     return;
 
                 reference.Canvas.Hide();
