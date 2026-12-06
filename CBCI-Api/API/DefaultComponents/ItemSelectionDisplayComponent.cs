@@ -56,9 +56,10 @@ public class ItemSelectionDisplayComponent : ComponentBase<ItemInstanceBase>
         {
             if (!SavedReferences.TryGetValue(ev.Player, out var handler2))
                 return;
-            var eq = handler2.Reference.LastOwner is not null && handler2.Reference.LastOwner.Equals(instance.Serial);
-            Logger.Warn($"{handler2.Reference.LastOwner} ({eq}) {instance.Serial}");
-            if (!eq) return;
+
+            if (handler2.Reference.LastOwner is null || !handler2.Reference.LastOwner.Equals(instance.Serial))
+                return;
+
             // no need for ::Effect() since Canvas is already hidden by default if not constructed yet.
             handler2.Reference.Canvas.Hide();
             return;
