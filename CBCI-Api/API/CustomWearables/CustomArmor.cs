@@ -27,13 +27,13 @@ public abstract class CustomArmor<T> : CustomItemBase<T> where T : ItemInstanceB
 
     /// <summary>
     /// Forces the armor to have a specific helmet efficiency.
-    /// Use <see cref="null"/> to keep default settings for the specific armor type.
+    /// Use <see langword="null"/> to keep default settings for the specific armor type.
     /// </summary>
     public virtual int? HelmetEfficiency => null;
 
     /// <summary>
     /// Forces the armor to have a specific body efficiency.
-    /// Use <see cref="null"/> to keep default settings for the specific armor type.
+    /// Use <see langword="null"/> to keep default settings for the specific armor type.
     /// </summary>
     public virtual int? VestEfficiency => null;
 
