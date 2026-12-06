@@ -8,11 +8,21 @@ namespace CustomItemLib.API.Attributes
     /// </summary>
     /// <param name="type">The <see cref="ItemType"/> to serialize.</param>
     [AttributeUsage(AttributeTargets.Class, AllowMultiple = true)]
-    public sealed class CustomItemAttributeBase(Type ComponentType) : Attribute
+    public sealed class CustomItemAttributeBase : Attribute
     {
         /// <summary>
         /// Gets the attribute's <see cref="ItemInstanceBase"/>.
         /// </summary>
-        public object Component { get; } = Activator.CreateInstance(ComponentType);
+        public object Component { get; }
+
+        public CustomItemAttributeBase(Type componentType)
+        {
+            Component = Activator.CreateInstance(componentType);
+        }
+
+        public CustomItemAttributeBase(Type componentType, params object[] args)
+        {
+            Component = Activator.CreateInstance(componentType, args: args);
+        }
     }
 }

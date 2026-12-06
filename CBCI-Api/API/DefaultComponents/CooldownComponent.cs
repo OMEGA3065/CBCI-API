@@ -16,7 +16,7 @@ namespace CustomItemLib.API.DefaultComponents;
 ///
 /// <para>
 /// An interface defining all expected fields of an <see cref="ItemInstanceBase"/>.
-/// Used by <see cref="CooldownComponent{T, TEventArgs}"/>.
+/// Used by <see cref="CooldownComponent{T, TCancellableEventArgs, TActivationEventArgs}"/>.
 /// </para>
 /// </summary>
 /// <typeparam name="TCancellableEventArgs">The event argument type used for the cancellable event.</typeparam>
@@ -37,10 +37,9 @@ public interface ICooldownItem<TCancellableEventArgs, TActivationEventArgs>
 
     public ushort GetItemSerialFromCancellableEvent(TCancellableEventArgs ev);
     public ushort GetItemSerialFromActivationEvent(TActivationEventArgs ev);
-    public Player GetPlayerFromActivationEvent(TActivationEventArgs ev);
 
-    public double LastActivation { get; set; }
-    public float CooldownSeconds { get; }
+    public Dictionary<string, double> LastActivations { get; }
+    public Dictionary<string, float> CooldownSeconds { get; }
 }
 
 /// <summary>
@@ -49,7 +48,7 @@ public interface ICooldownItem<TCancellableEventArgs, TActivationEventArgs>
 /// <typeparam name="T"><inheritdoc/></typeparam>
 /// <typeparam name="TCancellableEventArgs">The event argument type used for the cancellable event.</typeparam>
 /// <typeparam name="TActivationEventArgs">The event argument type used for the activation event.</typeparam>
-public class CooldownComponent<T, TCancellableEventArgs, TActivationEventArgs> : ComponentBase<T>
+public class CooldownComponent<T, TCancellableEventArgs, TActivationEventArgs>(string name) : ComponentBase<T>
     where T : ItemInstanceBase, ICooldownItem<TCancellableEventArgs, TActivationEventArgs>
     where TCancellableEventArgs : EventArgs, ICancellableEvent
     where TActivationEventArgs : EventArgs
@@ -84,13 +83,19 @@ public class CooldownComponent<T, TCancellableEventArgs, TActivationEventArgs> :
     {
         if (ev.NewItem == null || !itemInstance.Check(ev.NewItem))
             return;
-        if (NetworkTime.time >= itemInstance.LastActivation + itemInstance.CooldownSeconds) return;
+        if (!itemInstance.LastActivations.TryGetValue(name, out var lastActivation)) return;
+        var cooldown = itemInstance.CooldownSeconds.TryGetValue(name, out var cooldownSeconds)
+            ? cooldownSeconds : throw new InvalidOperationException($"Could not find cooldown amount for type: `{name}`");
+
+        if (NetworkTime.time >= lastActivation + cooldown) return;
 
         CooldownIndicator.StartCooldown(
             ev.Player,
             itemInstance.Serial,
-            itemInstance.LastActivation,
-            itemInstance.CooldownSeconds);
+            lastActivation,
+            cooldown,
+            name
+            );
 
     }
 
@@ -99,24 +104,30 @@ public class CooldownComponent<T, TCancellableEventArgs, TActivationEventArgs> :
         if (!itemInstance.Check(itemInstance.GetItemSerialFromCancellableEvent(ev)))
             return;
 
-        if (NetworkTime.time >= itemInstance.LastActivation + itemInstance.CooldownSeconds)
-            return;
+        if (!itemInstance.LastActivations.TryGetValue(name, out var lastActivation)) return;
+        var cooldown = itemInstance.CooldownSeconds.TryGetValue(name, out var cooldownSeconds)
+            ? cooldownSeconds : throw new InvalidOperationException($"Could not find cooldown amount for type: `{name}`");
+
+        if (NetworkTime.time >= lastActivation + cooldown) return;
 
         ev.IsAllowed = false;
     }
 
     private void ActivationEvent(TActivationEventArgs ev, T itemInstance)
     {
-        if (!itemInstance.Check(itemInstance.GetItemSerialFromActivationEvent(ev)))
+        var serial = itemInstance.GetItemSerialFromActivationEvent(ev);
+        if (!itemInstance.Check(serial))
             return;
-        var startTime = itemInstance.LastActivation = NetworkTime.time;
+        var startTime = itemInstance.LastActivations[name] = NetworkTime.time;
+        var cooldown = itemInstance.CooldownSeconds.TryGetValue(name, out var cooldownSeconds)
+            ? cooldownSeconds : throw new InvalidOperationException($"Could not find cooldown amount for type: `{name}`");
 
-        if (!Item.TryGet(itemInstance.Serial, out var item))
+        if (!Item.TryGet(serial, out var item))
         {
             Logger.Error($"[{GetType().Name}] Failed to get item for ownership check! Skipping cooldown display.");
             return;
         }
 
-        CooldownIndicator.StartCooldown(item.CurrentOwner, item.Serial, startTime, itemInstance.CooldownSeconds);
+        CooldownIndicator.StartCooldown(item.CurrentOwner, serial, startTime, cooldown, name);
     }
 }

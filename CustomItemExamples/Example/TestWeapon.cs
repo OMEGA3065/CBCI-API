@@ -3,6 +3,7 @@ using CustomItemLib.API.Attributes;
 using CustomItemLib.API.CustomWeapons;
 using CustomItemLib.API.DefaultComponents;
 using CustomItemLib.API.DefaultComponents.CooldownComponents;
+using CustomItemLib.Events;
 using InventorySystem.Items;
 using InventorySystem.Items.Firearms.Attachments;
 using LabApi.Events;
@@ -15,7 +16,8 @@ namespace CustomItemLib.Example
     [CustomItem(ItemType.GunE11SR)]
     [CustomItemAttributeBase(typeof(ItemLightComponent<TestWeaponInstance>))]
     [CustomItemAttributeBase(typeof(ItemSelectionDisplayComponent))]
-    [CustomItemAttributeBase(typeof(CooldownComponent<TestWeaponInstance, PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>))]
+    [CustomItemAttributeBase(typeof(CooldownComponent<TestWeaponInstance, PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>), "Shooting")]
+    [CustomItemAttributeBase(typeof(CooldownComponent<TestWeaponInstance, PlayerReloadingWeaponEventArgs, PlayerInsertedMagazineEventArgs>), "Reloading")]
     public class TestWeapon : CustomFirearm<TestWeaponInstance>
     {
         public override string Name => "Testing Gun";
@@ -29,7 +31,8 @@ namespace CustomItemLib.Example
         ];
     }
 
-    public class TestWeaponInstance : ItemInstanceBase, IItemLight, IFirearmShootingCooldown //ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>
+    public class TestWeaponInstance : ItemInstanceBase, IItemLight,
+        IFirearmShootingCooldown, IFirearmReloadingCooldown //ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>
     {
         public Color ItemLightColor => Color.blue;
 
@@ -57,8 +60,12 @@ namespace CustomItemLib.Example
         // public Player GetPlayerFromActivationEvent(PlayerShotWeaponEventArgs ev)
         //     => ev.Player;
 
-        public double LastActivation { get; set; }
+        public Dictionary<string, double> LastActivations { get; } = [];
 
-        public float CooldownSeconds => 2f;
+        public Dictionary<string, float> CooldownSeconds { get; } = new()
+        {
+            ["Shooting"] = 2f,
+            ["Reloading"] = 10f
+        };
     }
 }

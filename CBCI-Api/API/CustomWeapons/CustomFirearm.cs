@@ -1,3 +1,4 @@
+using CustomItemLib.Events;
 using CustomItemLib.Helpers;
 using CustomItemLib.Patches;
 using InventorySystem.Items;
@@ -78,8 +79,8 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
     {
         base.SubscribeEvents();
         LabApi.Events.Handlers.PlayerEvents.ReloadingWeapon += OnOwnerReloadingWeapon;
-        LabApi.Events.Handlers.PlayerEvents.ReloadedWeapon += OnOwnerReloadedWeapon;
         LabApi.Events.Handlers.PlayerEvents.ChangingAttachments += OnOwnerChangingAttachments;
+        MagazineLoadAmmo.OnMagazineReload += OnOwnerInsertedMagazine;
     }
 
     /// <inheritdoc/>
@@ -87,8 +88,8 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
     {
         base.UnsubscribeEvents();
         LabApi.Events.Handlers.PlayerEvents.ReloadingWeapon -= OnOwnerReloadingWeapon;
-        LabApi.Events.Handlers.PlayerEvents.ReloadedWeapon -= OnOwnerReloadedWeapon;
         LabApi.Events.Handlers.PlayerEvents.ChangingAttachments -= OnOwnerChangingAttachments;
+        MagazineLoadAmmo.OnMagazineReload -= OnOwnerInsertedMagazine;
     }
 
     private void OnOwnerChangingAttachments(PlayerChangingAttachmentsEventArgs ev)
@@ -102,18 +103,19 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
     {
         if (MagazineSize is null) return;
         if (!Check(ev.FirearmItem)) return;
+        if (ev.FirearmItem.IsReloadingOrUnloading) return;
         ev.IsAllowed = ev.FirearmItem.StoredAmmo < MagazineSize.Value && ev.Player.GetAmmo(ev.FirearmItem.AmmoType) > 0;
     }
 
-    protected virtual void OnOwnerReloadedWeapon(PlayerReloadedWeaponEventArgs ev)
+    protected virtual void OnOwnerInsertedMagazine(PlayerInsertedMagazineEventArgs ev)
     {
         if (MagazineSize is null) return;
         if (!Check(ev.FirearmItem)) return;
         int targetAmmo = MagazineSize.Value;
 
-        ItemType ammoType = ev.FirearmItem.AmmoType;
+        ItemType ammoType = ev.FirearmItem!.AmmoType;
         int firearmAmmo = ev.FirearmItem.StoredAmmo;
-        int playerAmmo = ev.Player.GetAmmo(ammoType);
+        int playerAmmo = ev.Player!.GetAmmo(ammoType);
 
         if (targetAmmo < firearmAmmo)
         {

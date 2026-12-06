@@ -1,7 +1,5 @@
 using LabApi.Events;
 using LabApi.Events.Arguments.PlayerEvents;
-using LabApi.Features.Console;
-using LabApi.Features.Wrappers;
 
 namespace CustomItemLib.API.DefaultComponents.CooldownComponents;
 
@@ -16,9 +14,9 @@ public interface IFirearmShootingCooldown
         .GetItemSerialFromCancellableEvent(PlayerShootingWeaponEventArgs ev)
         => ev.FirearmItem.Serial;
 
-    Player ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>
-        .GetPlayerFromActivationEvent(PlayerShotWeaponEventArgs ev)
-        => ev.Player;
+    // Player ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>
+    //     .GetPlayerFromActivationEvent(PlayerShotWeaponEventArgs ev)
+    //     => ev.Player;
 
     void ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>.SubscribeCooldownEvents(LabEventHandler<PlayerShootingWeaponEventArgs> cancellableEventHandler, LabEventHandler<PlayerShotWeaponEventArgs> activationEventHandler)
     {

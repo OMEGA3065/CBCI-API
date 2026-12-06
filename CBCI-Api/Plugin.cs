@@ -1,4 +1,5 @@
 using CustomItemLib.API.DefaultComponents;
+using CustomItemLib.API.DefaultComponents.CooldownComponents;
 using CustomItemLib.DisplayKit;
 using CustomItemLib.Helpers;
 using HarmonyLib;

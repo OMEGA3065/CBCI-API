@@ -1,34 +1,34 @@
+using CustomItemLib.Events;
+using CustomItemLib.Patches;
 using LabApi.Events;
 using LabApi.Events.Arguments.PlayerEvents;
-using LabApi.Features.Console;
-using LabApi.Features.Wrappers;
 
 namespace CustomItemLib.API.DefaultComponents.CooldownComponents;
 
 public interface IFirearmReloadingCooldown
-        : ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>
+        : ICooldownItem<PlayerReloadingWeaponEventArgs, PlayerInsertedMagazineEventArgs>
 {
-    ushort ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>
-        .GetItemSerialFromActivationEvent(PlayerShotWeaponEventArgs ev)
+    ushort ICooldownItem<PlayerReloadingWeaponEventArgs, PlayerInsertedMagazineEventArgs>
+        .GetItemSerialFromActivationEvent(PlayerInsertedMagazineEventArgs ev)
+        => ev.FirearmItem!.Serial;
+
+    ushort ICooldownItem<PlayerReloadingWeaponEventArgs, PlayerInsertedMagazineEventArgs>
+        .GetItemSerialFromCancellableEvent(PlayerReloadingWeaponEventArgs ev)
         => ev.FirearmItem.Serial;
 
-    ushort ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>
-        .GetItemSerialFromCancellableEvent(PlayerShootingWeaponEventArgs ev)
-        => ev.FirearmItem.Serial;
+    // Player ICooldownItem<PlayerReloadingWeaponEventArgs, PlayerInsertedMagazineEventArgs>
+    //     .GetPlayerFromActivationEvent(PlayerInsertedMagazineEventArgs ev)
+    //     => ev.Player;
 
-    Player ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>
-        .GetPlayerFromActivationEvent(PlayerShotWeaponEventArgs ev)
-        => ev.Player;
-
-    void ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>.SubscribeCooldownEvents(LabEventHandler<PlayerShootingWeaponEventArgs> cancellableEventHandler, LabEventHandler<PlayerShotWeaponEventArgs> activationEventHandler)
+    void ICooldownItem<PlayerReloadingWeaponEventArgs, PlayerInsertedMagazineEventArgs>.SubscribeCooldownEvents(LabEventHandler<PlayerReloadingWeaponEventArgs> cancellableEventHandler, LabEventHandler<PlayerInsertedMagazineEventArgs> activationEventHandler)
     {
-        LabApi.Events.Handlers.PlayerEvents.ShootingWeapon += cancellableEventHandler;
-        LabApi.Events.Handlers.PlayerEvents.ShotWeapon += activationEventHandler;
+        LabApi.Events.Handlers.PlayerEvents.ReloadingWeapon += cancellableEventHandler;
+        MagazineLoadAmmo.OnMagazineReload += activationEventHandler;
     }
 
-    void ICooldownItem<PlayerShootingWeaponEventArgs, PlayerShotWeaponEventArgs>.UnsubscribeCooldownEvents(LabEventHandler<PlayerShootingWeaponEventArgs> cancellableEventHandler, LabEventHandler<PlayerShotWeaponEventArgs> activationEventHandler)
+    void ICooldownItem<PlayerReloadingWeaponEventArgs, PlayerInsertedMagazineEventArgs>.UnsubscribeCooldownEvents(LabEventHandler<PlayerReloadingWeaponEventArgs> cancellableEventHandler, LabEventHandler<PlayerInsertedMagazineEventArgs> activationEventHandler)
     {
-        LabApi.Events.Handlers.PlayerEvents.ShootingWeapon -= cancellableEventHandler;
-        LabApi.Events.Handlers.PlayerEvents.ShotWeapon -= activationEventHandler;
+        LabApi.Events.Handlers.PlayerEvents.ReloadingWeapon -= cancellableEventHandler;
+        MagazineLoadAmmo.OnMagazineReload -= activationEventHandler;
     }
 }
