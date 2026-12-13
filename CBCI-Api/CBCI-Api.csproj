@@ -6,7 +6,7 @@
     <DebugType>embedded</DebugType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageId>Omega3065.ComponentBasedCustomItemAPI</PackageId>
-    <Version>0.2.1.0</Version>
+    <Version>0.2.1.2</Version>
     <Authors>OMEGA3065</Authors>
     <IsPackable>true</IsPackable>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
@@ -42,6 +42,5 @@
     <PackageReference Include="Northwood.LabAPI" Version="1.1.7" />
     <PackageReference Include="Lib.Harmony" Version="2.2.2" />
     <PackageReference Include="BepInEx.AssemblyPublicizer.MSBuild" Version="0.4.2" PrivateAssets="all" />
-    <PackageReference Include="RueI" Version="3.2.0" />
   </ItemGroup>
 </Project>

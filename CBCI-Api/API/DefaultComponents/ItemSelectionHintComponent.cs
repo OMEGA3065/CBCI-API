@@ -1,5 +1,9 @@
+using CustomItemLib.DisplayKit;
 using CustomItemLib.Helpers;
 using LabApi.Events.Arguments.PlayerEvents;
+using LabApi.Events.Handlers;
+using LabApi.Features.Wrappers;
+using MEC;
 
 namespace CustomItemLib.API.DefaultComponents;
 
@@ -10,29 +14,75 @@ namespace CustomItemLib.API.DefaultComponents;
 public class ItemSelectionHintComponent<T> : ComponentBase<T>
     where T : ItemInstanceBase
 {
+    private const float DisplayTimeSeconds = 3f;
+
     /// <inheritdoc/>
     public override void SubscribeEvents(T itemInstance)
     {
         base.SubscribeEvents(itemInstance);
-        LabApi.Events.Handlers.PlayerEvents.ChangedItem += GetLabEvent<PlayerChangedItemEventArgs>(itemInstance, OnOwnerChangedItem, "ownerChangedItem");
+        PlayerEvents.ChangedItem += GetLabEvent<PlayerChangedItemEventArgs>(itemInstance, OnOwnerChangedItem, "ownerChangedItem");
     }
 
     /// <inheritdoc/>
     public override void UnsubscribeEvents(T itemInstance)
     {
         base.UnsubscribeEvents(itemInstance);
-        LabApi.Events.Handlers.PlayerEvents.ChangedItem -= GetLabEvent<PlayerChangedItemEventArgs>(itemInstance, OnOwnerChangedItem, "ownerChangedItem");
+        PlayerEvents.ChangedItem -= GetLabEvent<PlayerChangedItemEventArgs>(itemInstance, OnOwnerChangedItem, "ownerChangedItem");
     }
 
-    protected void OnOwnerChangedItem(PlayerChangedItemEventArgs ev, T itemInstance)
+    private static readonly Dictionary<Player, CanvasHandler<SelectedItemDisplay>> SavedReferences = [];
+
+    internal static void Init()
+    {
+        ServerEvents.WaitingForPlayers += OnWaitingForPlayers;
+        PlayerEvents.Left += OnPlayerLeft;
+    }
+
+    private static void OnPlayerLeft(PlayerLeftEventArgs ev)
+    {
+        SavedReferences.Remove(ev.Player);
+    }
+
+    private static void OnWaitingForPlayers()
+    {
+        SavedReferences.Clear();
+    }
+
+    protected void OnOwnerChangedItem(PlayerChangedItemEventArgs ev, ItemInstanceBase instance)
     {
         if (ev.NewItem is null) return;
-        if (ev.NewItem.Serial != itemInstance.Serial) return;
-        ev.Player.SendHintSpecial($"""
-                                   <line-height=55%><size=50%><color=yellow>Selected</color></size>
-                                   </line-height><line-height=80%><size=75%>{itemInstance.Parent.Name}</size>
-                                   </line-height><line-height=45%><size=40%><color=green>Description</color></size>
-                                   </line-height><line-height=65%><size=65%>{itemInstance.Parent.Description}</line-height></size>
-                                   """);
+        if (ev.NewItem.Serial != instance.Serial)
+        {
+            if (!SavedReferences.TryGetValue(ev.Player, out var handler2))
+                return;
+
+            if (handler2.Reference.LastOwner is null || !handler2.Reference.LastOwner.Equals(instance.Serial))
+                return;
+
+            // no need for ::Effect() since Canvas is already hidden by default if not constructed yet.
+            handler2.Reference.Canvas.Hide();
+            return;
+        }
+
+        if (!SavedReferences.TryGetValue(ev.Player, out var handler))
+            SavedReferences[ev.Player] = handler = new CanvasHandler<SelectedItemDisplay>(new SelectedItemDisplay(ev.Player));
+
+        var reference = handler.Reference;
+        handler.EffectWithOverride(() =>
+        {
+            reference.Item = instance.Parent.Name.ToUpper();
+            reference.ItemColor = instance.Parent.NameColor;
+            reference.Description = instance.Parent.Description;
+            reference.LastOwner = instance.Serial;
+            reference.Canvas.Show();
+
+            Timing.CallDelayed(DisplayTimeSeconds, () =>
+            {
+                if (!reference.LastOwner.Equals(instance.Serial))
+                    return;
+
+                reference.Canvas.Hide();
+            }, ev.Player.GameObject);
+        });
     }
 }
