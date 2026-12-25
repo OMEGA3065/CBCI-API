@@ -6,7 +6,7 @@
     <DebugType>embedded</DebugType>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <PackageId>Omega3065.ComponentBasedCustomItemAPI</PackageId>
-    <Version>0.2.2.1</Version>
+    <Version>0.2.3.0</Version>
     <Authors>OMEGA3065</Authors>
     <IsPackable>true</IsPackable>
     <PackageLicenseFile>LICENSE</PackageLicenseFile>
@@ -27,7 +27,7 @@
     <Reference Include="UnityEngine.UIElementsModule" Private="false" Pack="false" />
     <Reference Include="UnityEngine.TextRenderingModule" Private="false" Pack="false" />
     <Reference Include="NorthwoodLib" Private="false" Pack="false" />
-    <Reference Include="ProjectMER" Private="false" Pack="false" />
+    <Reference Include="MER" Private="false" Pack="false" />
 
     <None Include="..\LICENSE" Pack="true" PackagePath="" />
     <None Include="..\README.md" Pack="true" PackagePath="" />

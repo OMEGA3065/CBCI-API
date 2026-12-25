@@ -1,8 +1,8 @@
 using AdminToys;
 using InventorySystem.Items;
 using LabApi.Events.Arguments.PlayerEvents;
-using ProjectMER.Features;
-using ProjectMER.Features.Objects;
+using MER.Features;
+using MER.Features.Objects;
 using UnityEngine;
 using WackyGrenades.CustomItems.Components;
 using Logger = LabApi.Features.Console.Logger;

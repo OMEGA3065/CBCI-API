@@ -1,8 +1,8 @@
 using InventorySystem.Items.Pickups;
 using LabApi.Features.Wrappers;
 using MEC;
-using ProjectMER.Features;
-using ProjectMER.Features.Objects;
+using MER.Features;
+using MER.Features.Objects;
 using UnityEngine;
 using Logger = LabApi.Features.Console.Logger;
 
