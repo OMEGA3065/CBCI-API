@@ -34,6 +34,12 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
     /// Use <see langword="null"/> to skip any magazine changes.
     /// </summary>
     public virtual int? MagazineSize => null;
+    
+    /// <summary>
+    /// Determines whether chambered ammo is counted towards the custom ammo limit.
+    /// Only used when <see cref="MagazineSize"/> is not <see langword="null"/>.
+    /// </summary>
+    public virtual bool IncludeChamberInMagazineSize => false;
 
     /// <summary>
     /// Forces the firearm to have certain attachments.
@@ -49,12 +55,13 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
 
         if (MagazineSize.HasValue)
         {
-            FirearmMaxAmmo.MaxAmmoOverrides[firearm.Serial] = MagazineSize.Value;
+            var magSize = IncludeChamberInMagazineSize ? MagazineSize.Value - firearm.ChamberMax : MagazineSize.Value;
+            FirearmMaxAmmo.MaxAmmoOverrides[firearm.Serial] = magSize;
             Timing.CallDelayed(0, () =>
             {
                 if (!MagazineSize.HasValue || firearm.IsDestroyed)
                     return;
-                firearm.StoredAmmo = MagazineSize.Value;
+                firearm.StoredAmmo = magSize;
             });
         }
 
@@ -70,7 +77,7 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
         pickup.Position = position ?? Vector3.zero;
         if (pickup is not FirearmPickup firearm) return null;
         if (MagazineSize.HasValue)
-            FirearmPickupMagazineSync.SetAmmoForPickup(firearm.Type, firearm.Serial, MagazineSize.Value);
+            FirearmPickupMagazineSync.SetAmmoForPickup(firearm.Type, firearm.Serial, IncludeChamberInMagazineSize ? MagazineSize.Value - 1 : MagazineSize.Value);
         return pickup;
     }
 
@@ -99,28 +106,38 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
         ev.IsAllowed = false;
     }
 
+    protected virtual ushort GetAmmoLeft(Player player, FirearmItem firearm)
+        => player.GetAmmo(firearm.AmmoType);
+    
+    protected virtual void SetAmmoLeft(Player player, FirearmItem firearm, ushort amount)
+        => player.SetAmmo(firearm.AmmoType, amount);
+
     protected virtual void OnOwnerReloadingWeapon(PlayerReloadingWeaponEventArgs ev)
     {
         if (MagazineSize is null) return;
         if (!Check(ev.FirearmItem)) return;
         if (ev.FirearmItem.IsReloadingOrUnloading) return;
-        ev.IsAllowed = ev.FirearmItem.StoredAmmo < MagazineSize.Value && ev.Player.GetAmmo(ev.FirearmItem.AmmoType) > 0;
+            
+        ev.IsAllowed = IncludeChamberInMagazineSize
+            ? ev.FirearmItem.StoredAmmo + ev.FirearmItem.ChamberedAmmo < MagazineSize.Value && GetAmmoLeft(ev.Player, ev.FirearmItem) > 0
+            : ev.FirearmItem.StoredAmmo < MagazineSize.Value && GetAmmoLeft(ev.Player, ev.FirearmItem) > 0;
     }
 
     protected virtual void OnOwnerInsertedMagazine(PlayerInsertedMagazineEventArgs ev)
     {
         if (MagazineSize is null) return;
         if (!Check(ev.FirearmItem)) return;
-        int targetAmmo = MagazineSize.Value;
+        var targetAmmo = IncludeChamberInMagazineSize
+            ? MagazineSize.Value - ev.FirearmItem.ChamberedAmmo
+            : MagazineSize.Value;
 
-        ItemType ammoType = ev.FirearmItem!.AmmoType;
-        int firearmAmmo = ev.FirearmItem.StoredAmmo;
-        int playerAmmo = ev.Player!.GetAmmo(ammoType);
+        var firearmAmmo = ev.FirearmItem.StoredAmmo;
+        var playerAmmo = GetAmmoLeft(ev.Player, ev.FirearmItem);
 
         if (targetAmmo < firearmAmmo)
         {
             ev.FirearmItem.StoredAmmo = targetAmmo;
-            ev.Player.SetAmmo(ammoType, (ushort)(playerAmmo + (firearmAmmo - targetAmmo)));
+            SetAmmoLeft(ev.Player, ev.FirearmItem, (ushort)(playerAmmo + (firearmAmmo - targetAmmo)));
         }
         else if (targetAmmo > firearmAmmo)
         {
@@ -128,7 +145,7 @@ public abstract class CustomFirearm<T> : CustomItemBase<T> where T : ItemInstanc
             if (ammoLeftToAdd > playerAmmo)
                 ammoLeftToAdd = playerAmmo;
             ev.FirearmItem.StoredAmmo = firearmAmmo + ammoLeftToAdd;
-            ev.Player.SetAmmo(ammoType, (ushort)(playerAmmo - ammoLeftToAdd));
+            SetAmmoLeft(ev.Player, ev.FirearmItem, (ushort)(playerAmmo - ammoLeftToAdd));
         }
     }
 }
